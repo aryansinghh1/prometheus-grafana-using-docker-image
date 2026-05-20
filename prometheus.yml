@@ -1,0 +1,47 @@
+# ============================================================
+# prometheus.yml — Prometheus Scrape Configuration
+# ============================================================
+
+# ── SECTION 1: GLOBAL SETTINGS ──────────────────────────────
+global:
+  scrape_interval: 5s
+  # scrape_interval: How often Prometheus visits each target's /metrics endpoint.
+  #
+  # 5s = every 5 seconds.
+  #
+  # Why 5 seconds for this lab?
+  #   It gives you near-real-time feedback as you refresh the demo app.
+  #   You'll see the counter increase quickly in Grafana.
+  #
+  # In production, 15s–30s is more common to reduce load and storage usage.
+  # Lower intervals = fresher data, but more storage and CPU usage.
+  #
+  # This setting applies to ALL scrape jobs unless overridden per-job.
+
+# ── SECTION 2: SCRAPE JOBS ──────────────────────────────────
+scrape_configs:
+
+  - job_name: 'demo-app'
+    # job_name: A label that identifies this group of targets.
+    # This name appears in the Prometheus UI at /targets and is added as
+    # a label to every metric scraped from this job:
+    #   app_requests_total{job="demo-app"} 42
+    #
+    # Use descriptive names that identify the service (e.g., 'frontend', 'auth-service')
+
+    static_configs:
+      - targets: ['app:5000']
+        # targets: A list of host:port addresses for Prometheus to scrape.
+        #
+        # 'app'   → This is the Docker Compose SERVICE NAME of our demo app container.
+        #           Inside Docker's network, 'app' automatically resolves to the
+        #           demo app container's internal IP address.
+        #           If you used 'localhost:5000' here, it would fail — because
+        #           from Prometheus's perspective, localhost means the Prometheus
+        #           container itself, not the demo app container.
+        #
+        # ':5000' → The port our Flask app listens on.
+        #
+        # Prometheus will automatically call:
+        #   GET http://app:5000/metrics
+        # every 5 seconds and store whatever it gets.

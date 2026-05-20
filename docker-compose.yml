@@ -1,0 +1,97 @@
+# ============================================================
+# docker-compose.yml — Orchestrates all 3 services
+# ============================================================
+
+version: '3'
+# Specifies the Docker Compose file format version.
+# Version '3' is widely supported and works on all modern Docker Desktop versions.
+# It enables features like named networks, volumes, and service dependencies.
+
+services:
+# The 'services' key is where you define all containers.
+# Each key under 'services' is a service name — this becomes both:
+#   1. The container's hostname inside Docker's network
+#   2. The name used in 'depends_on' to set startup order
+
+# ──────────────────────────────────────────────────────────
+# SERVICE 1: Demo Application (our Flask Python app)
+# ──────────────────────────────────────────────────────────
+  app:
+    build: ./app
+    # 'build' tells Docker Compose to BUILD an image from a Dockerfile.
+    # './app' is the path to the folder containing the Dockerfile.
+    # Docker Compose will:
+    #   1. Go into the ./app directory
+    #   2. Find the Dockerfile there
+    #   3. Execute each instruction (FROM, WORKDIR, COPY, RUN, CMD)
+    #   4. Create a Docker image from the result
+    #
+    # Contrast with 'image:' (used below for prometheus/grafana) which
+    # PULLS a pre-built image from Docker Hub instead of building one.
+
+    container_name: demo-app
+    # Sets a fixed, human-readable name for this container.
+    # Without this, Docker generates a random name like 'prometheus-grafana-lab-app-1'.
+    # With this, the container is always called 'demo-app'.
+    # Useful when running:  docker logs demo-app  or  docker exec -it demo-app bash
+
+    ports:
+      - "5000:5000"
+    # Maps a port on YOUR MACHINE (left) to a port INSIDE the container (right).
+    # Format: "HOST_PORT:CONTAINER_PORT"
+    #
+    # "5000:5000" means:
+    #   When you open http://localhost:5000 in your browser
+    #   → Docker forwards it to port 5000 inside the demo-app container
+    #   → Flask receives the request and responds
+    #
+    # Without this, the container is running but completely unreachable from your browser.
+
+# ──────────────────────────────────────────────────────────
+# SERVICE 2: Prometheus
+# ──────────────────────────────────────────────────────────
+  prometheus:
+    image: prom/prometheus
+    # 'image' tells Docker Compose to PULL this pre-built image from Docker Hub.
+    # 'prom/prometheus' is the official Prometheus image maintained by the Prometheus team.
+    # Docker will download it automatically on first run (requires internet).
+    # No Dockerfile needed — the image already contains the Prometheus binary.
+
+    container_name: prometheus
+    # Names the container 'prometheus' for easy identification in Docker Desktop
+    # and when running docker commands.
+
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    # 'volumes' mounts files/folders from your machine INTO the container.
+    # Format: "HOST_PATH:CONTAINER_PATH"
+    #
+    # './prometheus.yml'                → the file YOU created on your Windows machine
+    # '/etc/prometheus/prometheus.yml'  → where Prometheus looks for its config by default
+    #
+    # Without this mount, Prometheus would use its default config (which scrapes nothing).
+    # With this mount, Prometheus uses YOUR config (which scrapes the demo app every 5s).
+    #
+    # Any edit you make to prometheus.yml on your machine is immediately reflected
+    # in the container — no rebuild needed (just restart the container).
+
+    ports:
+      - "9090:9090"
+    # Exposes Prometheus's web UI at http://localhost:9090
+    # You can browse metrics, run PromQL queries, and check scrape targets here.
+
+# ──────────────────────────────────────────────────────────
+# SERVICE 3: Grafana
+# ──────────────────────────────────────────────────────────
+  grafana:
+    image: grafana/grafana
+    # Official Grafana image from Docker Hub (maintained by Grafana Labs).
+    # Contains the full Grafana web application — no Dockerfile needed.
+
+    container_name: grafana
+    # Names the container 'grafana'.
+
+    ports:
+      - "3000:3000"
+    # Exposes Grafana's web UI at http://localhost:3000
+    # Default login: admin / admin
